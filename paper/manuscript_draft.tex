@@ -1,0 +1,99 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{Source-Aware Deep Learning for Communication Signal Classification Under a 10\% Real-I/Q Data Budget}
+
+\author{
+\IEEEauthorblockN{Anonymous Authors}
+\IEEEauthorblockA{Paper prepared for blind review}
+}
+
+\maketitle
+
+\begin{abstract}
+Automatic classification of communication radio signals is a core capability for cognitive radio, spectrum monitoring, and physical-layer authentication. Recent deep learning approaches for automatic modulation recognition have improved robustness with cross-attention, contrastive learning, and transformer-based objectives, but many evaluations still rely on single-source generated benchmarks. This paper studies a practical 10\% real-data training regime across heterogeneous public I/Q datasets. We propose a source-aware architecture with a shared multi-scale temporal encoder and source-specific classification heads, allowing modulation and RF fingerprint labels from different datasets to be evaluated without false label merging. The codebase downloads real public datasets, verifies provenance, prepares exactly 10\% train/validation/test shards, tunes batch size on an NVIDIA L4 GPU, and exports paper-ready metrics without paid logging services. Final numerical results will be inserted from the Lightning AI L4 run artifacts.
+\end{abstract}
+
+\begin{IEEEkeywords}
+automatic modulation recognition, RF fingerprinting, deep learning, I/Q signals, 5G/6G, communication signal classification, Lightning AI, NVIDIA L4
+\end{IEEEkeywords}
+
+\section{Introduction}
+Communication signal classification supports spectrum awareness, adaptive receivers, interference analysis, and device authentication. MARSCON 2026 includes RF systems and 5G/6G wireless communication systems among its technical areas, motivating a practical study of deep learning for real captured I/Q signals. Recent AMR research has explored dynamic cross-attention and cross-SNR contrastive learning \cite{wu2026caicnet}, diverse feature extraction \cite{dfenet2026}, and limited-label reconstruction objectives \cite{ahmadi2025reconstructionvit}. However, publication-quality reproducibility still depends on transparent dataset provenance, leakage-aware splits, and explicit GPU training evidence.
+
+This work targets a constrained but realistic question: how much performance can be obtained when only 10\% of each real public source is used? The main contribution is not a synthetic waveform generator. Instead, the contribution is a reproducible real-I/Q pipeline and source-aware model that can combine heterogeneous RF datasets while preserving their label semantics.
+
+\section{Datasets}
+The main experiments use only public real-capture datasets. The RF impairment dataset \cite{fuladi2026rffimpairments} provides raw I/Q CSV samples. The INRIA PLA dataset \cite{alla2026inriaiq} contains raw I/Q traces captured with SDR hardware for physical-layer authentication. CommRad RF \cite{zahid2024commrad,zahid2025commradarticle} contains hierarchical \texttt{.wav} communication-radio recordings from multiple radios. The real-world multipath AMR dataset \cite{belousov2026realworldamr} is configured as an optional HDF5 source when Mendeley access credentials are available. DeepRFSoC \cite{maclellan2023deeprfsocdataset,maclellan2025rfsoc} is used as related real-hardware context.
+
+Each source is sampled at 10\% using stratified sampling when sample labels are available. For long binary captures, splitting is performed at file level to reduce adjacent-frame leakage. The prepared metadata records the requested fraction, actual fraction, source DOI, license, split sizes, frame length, and label names.
+
+\section{Method}
+Let $x \in \mathbb{R}^{2 \times T}$ denote an I/Q frame with in-phase and quadrature channels. The proposed model uses a shared temporal encoder $f_{\theta}(x)$ and one classification head $g_s(\cdot)$ per source $s$. For a sample from source $s$, the prediction is
+\begin{equation}
+  \hat{y} = \arg\max g_s(f_{\theta}(x)).
+\end{equation}
+This prevents labels from unrelated datasets from being merged into a single artificial label space.
+
+The encoder contains a strided convolutional stem, residual multi-scale convolution blocks with kernel sizes 3, 5, 9 and dilated 3, squeeze-and-excitation gating, and attention pooling. A compact CNN baseline is also trained for ablation.
+
+\section{Training Protocol}
+All full experiments are run on a Lightning AI instance with an NVIDIA L4 GPU. The code enables Tensor Core matmul precision, bf16 mixed precision, pinned memory, persistent workers, and CUDA benchmarking. Before training, a batch tuning command probes candidate batch sizes and selects the largest stable batch under the configured memory fraction. Metrics are exported to JSON, CSV, TensorBoard, and optional W\&B.
+
+\section{Results}
+Table~\ref{tab:main-results} will be filled from \texttt{paper/ablation\_results.csv} or \texttt{outputs/l4\_10pct/metrics/paper\_metrics\_summary.json}.
+
+\begin{table}[htbp]
+\caption{Main 10\% Real-Data Results}
+\label{tab:main-results}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Source & Classes & Test Samples & Accuracy & Macro-F1 \\
+\midrule
+RF impairments 2026 & TBD & TBD & TBD & TBD \\
+INRIA PLA 2026 & TBD & TBD & TBD & TBD \\
+CommRad RF 2024 & TBD & TBD & TBD & TBD \\
+Real-world AMR 2026 & TBD & TBD & TBD & TBD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Ablation Across Real-Data Budget and Model}
+\label{tab:ablation}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Model & Fraction & Mean Accuracy & Mean Macro-F1 \\
+\midrule
+Baseline CNN & 1\% & TBD & TBD \\
+MS-RFNet & 1\% & TBD & TBD \\
+Baseline CNN & 5\% & TBD & TBD \\
+MS-RFNet & 5\% & TBD & TBD \\
+Baseline CNN & 10\% & TBD & TBD \\
+MS-RFNet & 10\% & TBD & TBD \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility}
+The repository includes scripts for dataset preparation, L4 batch tuning, training, testing, environment capture, and result aggregation. The main run command is \texttt{bash lightning\_ai/run\_l4\_10pct.sh}; the ablation command is \texttt{bash lightning\_ai/run\_l4\_ablations.sh}. The run manifest records source metadata, model parameter count, batch size, and GPU identity.
+
+\section{Conclusion}
+This paper presents a reproducible source-aware RF deep learning pipeline for 10\% real-I/Q data training. The final manuscript should replace the placeholder tables with exported L4 results and include confusion-matrix analysis for the most challenging source labels.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

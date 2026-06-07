@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rfml-l4-research"
+version = "0.1.0"
+description = "Multi-source RF communication signal deep learning codebase optimized for Lightning AI L4 GPUs."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Research workspace" }]
+dependencies = [
+  "h5py>=3.11",
+  "lightning>=2.4,!=2.6.2,!=2.6.3",
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "pyyaml>=6.0",
+  "requests>=2.32",
+  "scikit-learn>=1.4",
+  "scipy>=1.13",
+  "tensorboard>=2.17",
+  "torch>=2.4",
+  "torchmetrics>=1.4",
+  "tqdm>=4.66"
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.2", "ruff>=0.5"]
+wandb = ["wandb>=0.17"]
+archives = ["rarfile>=4.2", "patool>=2.2"]
+
+[project.scripts]
+rfml = "rfml_l4.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

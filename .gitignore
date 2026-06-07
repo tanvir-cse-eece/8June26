@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+
+# Research data and outputs can be very large.
+data/raw/
+data/processed/
+lightning_logs/
+runs/
+outputs/
+checkpoints/
+wandb/
+*.ckpt
+*.pt
+*.pth
+

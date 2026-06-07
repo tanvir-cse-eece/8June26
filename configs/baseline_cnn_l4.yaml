@@ -1,0 +1,42 @@
+seed: 42
+
+data:
+  frame_length: 1024
+  batch_size: 4096
+  num_workers: 8
+  pin_memory: true
+  persistent_workers: true
+  prefetch_factor: 4
+  normalize: "sample_power"
+
+model:
+  name: "baseline_cnn"
+  channels: 128
+  blocks: 0
+  dropout: 0.15
+  attention_pool: true
+  compile: true
+
+optim:
+  lr: 0.001
+  weight_decay: 0.0001
+  max_epochs: 80
+  warmup_epochs: 3
+  label_smoothing: 0.05
+
+trainer:
+  accelerator: "gpu"
+  devices: 1
+  precision: "bf16-mixed"
+  gradient_clip_val: 1.0
+  log_every_n_steps: 20
+  benchmark: true
+  deterministic: false
+  accumulate_grad_batches: 1
+
+metrics:
+  export_confusion_matrix: true
+  tensorboard: true
+  csv: true
+  wandb: false
+

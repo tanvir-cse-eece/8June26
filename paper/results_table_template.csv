@@ -1,0 +1,6 @@
+source_id,doi,real_capture,requested_fraction,actual_fraction_or_file_fraction,frame_length,num_classes,train_samples,val_samples,test_samples,tuned_batch_size,test_accuracy,macro_f1,weighted_f1,throughput_samples_per_sec,peak_gpu_memory_gb
+rff_impairments_2026,10.5281/zenodo.19481618,true,0.10,,,,,,,,,,,,
+inria_pla_2026,10.5281/zenodo.18268648,true,0.10,,,,,,,,,,,,
+commrad_rf_2024,10.5281/zenodo.14192970,true,0.10,,,,,,,,,,,,
+realworld_multipath_amr_2026,10.17632/tjzsbph49x.2,true,0.10,,,,,,,,,,,,
+

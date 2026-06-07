@@ -1,0 +1,93 @@
+sources:
+  rff_impairments_2026:
+    title: "Radio Frequency Fingerprint-Based Classification Performance Analysis with ML Models in the Presence of Hardware Impairments"
+    kind: "zenodo"
+    record_id: 19481618
+    doi: "10.5281/zenodo.19481618"
+    license: "CC-BY-4.0"
+    real_capture: true
+    enabled_by_default: true
+    parser: "iq_csv"
+    files:
+      - key: "rf_raw_signals.csv"
+        checksum: "md5:84a4bdb38fdc65ecb46340254b1c9b82"
+        size_bytes: 9971980
+
+  inria_pla_2026:
+    title: "INRIA I/Q Signal Dataset for RF Fingerprinting and Physical Layer Authentication"
+    kind: "zenodo"
+    record_id: 18268648
+    doi: "10.5281/zenodo.18268648"
+    license: "CC-BY-4.0"
+    real_capture: true
+    enabled_by_default: true
+    parser: "complex64_tree"
+    files:
+      - key: "PLA_dataset.zip"
+        checksum: "md5:aff583bee6f4efccd08fe78c731bf03d"
+        size_bytes: 710685409
+
+  commrad_rf_2024:
+    title: "CommRad RF: A dataset of communication radio signals for detection, identification and classification"
+    kind: "zenodo"
+    record_id: 14192970
+    doi: "10.5281/zenodo.14192970"
+    license: "CC-BY-4.0"
+    real_capture: true
+    enabled_by_default: true
+    parser: "complex_tree_or_csv"
+    archive_note: "RAR extraction requires 7z, bsdtar, unar, or patool on the Lightning image. Archive contents are hierarchical WAV I/Q recordings; the parser supports WAV, complex binaries, and CSV."
+    files:
+      - key: "CommRad_2024.rar"
+        checksum: "md5:dfe459760d3b7456e17c481431b50672"
+        size_bytes: 1998455624
+
+  realworld_multipath_amr_2026:
+    title: "Real-World IQ Dataset for Automatic Radio Modulation Recognition under Multipath Channels"
+    kind: "mendeley"
+    dataset_id: "tjzsbph49x"
+    version: 2
+    doi: "10.17632/tjzsbph49x.2"
+    license: "CC-BY-4.0"
+    real_capture: true
+    enabled_by_default: false
+    parser: "hdf5_amr"
+    auth_env: "MENDELEY_ACCESS_TOKEN"
+    note: "Configured as optional because Mendeley public file metadata may require OAuth."
+
+  mmwave_5g_rff_2026:
+    title: "RF fingerprinting in mmWave 5G communications"
+    kind: "zenodo"
+    record_id: 18481702
+    doi: "10.5281/zenodo.18481702"
+    related_publication_doi: "10.13164/re.2026.0129"
+    license: "CC-BY-4.0"
+    real_capture: true
+    enabled_by_default: false
+    parser: "mat_iq_files"
+    note: "Optional measured 60 GHz 5G source. Uses the 20 ms files for a manageable Lightning run; long files are omitted by default because the full record is about 35.9 GB."
+    files:
+      - key: "bfk06002_20ms.mat"
+        checksum: "md5:97fbe537ac0069fc805ed2af9e9da74c"
+        size_bytes: 157298864
+      - key: "bfk06003_20ms.mat"
+        checksum: "md5:bed9b0f9f706622ab9fa2c55d453de0b"
+        size_bytes: 157298864
+      - key: "box_20ms.mat"
+        checksum: "md5:12c70486fac2feef1fe01a16fe3be1f7"
+        size_bytes: 157298864
+
+  radioml2016_10a_zenodo:
+    title: "RadioML 2016.10a: Optimized and Validated Distribution"
+    kind: "zenodo"
+    record_id: 18397070
+    doi: "10.5281/zenodo.18397070"
+    license: "CC-BY-NC-SA-4.0"
+    real_capture: false
+    enabled_by_default: false
+    parser: "radioml_pickle"
+    warning: "Generated benchmark data; disabled by default because this project prioritizes real captured datasets."
+    files:
+      - key: "RML2016.10a.tar.bz2"
+        checksum: "md5:ffedb2c24e33b826d3d0df4aa8f32c1b"
+        size_bytes: 212669459
