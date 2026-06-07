@@ -1,10 +1,19 @@
 from __future__ import annotations
 
-import numpy as np
+import subprocess
 import wave
 
-from rfml_l4.data_sources import _frames_from_iq_like_array
-from rfml_l4.data_sources import index_wav_tree, prepare_iq_csv, stratified_indices
+import numpy as np
+
+import rfml_l4.data_sources as data_sources
+from rfml_l4.data_sources import (
+    _extract_rar_with_available_tool,
+    _frames_from_iq_like_array,
+    index_complex_tree,
+    index_wav_tree,
+    prepare_iq_csv,
+    stratified_indices,
+)
 
 
 def test_stratified_indices_keeps_each_class() -> None:
@@ -74,9 +83,65 @@ def test_index_wav_tree_file_grouped_metadata(tmp_path) -> None:
     assert metadata["file_format"] == "wav_iq"
 
 
+def test_index_complex_tree_uses_frame_regions_for_one_file_per_class(tmp_path) -> None:
+    root = tmp_path / "complex_root"
+    for label_index, label in enumerate(["device1", "device2"]):
+        folder = root / label
+        folder.mkdir(parents=True)
+        real = np.arange(8000, dtype=np.float32) + label_index
+        imag = np.arange(8000, dtype=np.float32) * -1
+        (real + 1j * imag).astype(np.complex64).tofile(folder / "capture.c64")
+
+    metadata = index_complex_tree(
+        root_dir=root,
+        out_dir=tmp_path / "out",
+        source_id="complex_fixture",
+        fraction=0.10,
+        frame_length=8,
+        seed=42,
+    )
+
+    assert metadata["split_policy"] == "frame_region_grouped"
+    assert metadata["source_total_frames"] == 2000
+    assert metadata["selected_frames"] == 200
+    assert metadata["actual_fraction"] == 0.10
+    assert metadata["splits"] == {"train": 140, "val": 30, "test": 30}
+    assert metadata["split_regions"]["val"] == {
+        "start_fraction": 0.70,
+        "end_fraction": 0.85,
+    }
+    for split in ("train", "val", "test"):
+        payload = np.load(tmp_path / "out" / "complex_fixture" / f"{split}.npz")
+        assert set(payload["y"].tolist()) == {0, 1}
+
+
 def test_frames_from_iq_like_array_handles_complex_mat_series() -> None:
     series = (np.arange(32, dtype=np.float32) + 1j * np.arange(32, dtype=np.float32)).astype(np.complex64)
     frames = _frames_from_iq_like_array(series, frame_length=8)
 
     assert frames.shape == (4, 2, 8)
     assert np.isfinite(frames).all()
+
+
+def test_rar_extraction_tries_next_backend_after_failure(tmp_path, monkeypatch) -> None:
+    archive = tmp_path / "fixture.rar"
+    archive.write_bytes(b"fixture")
+    dest = tmp_path / "extracted"
+    calls: list[str] = []
+
+    monkeypatch.setattr(data_sources.shutil, "which", lambda command: f"/usr/bin/{command}")
+
+    def fake_run(command, check):
+        calls.append(command[0])
+        if command[0] == "unar":
+            dest.mkdir(parents=True, exist_ok=True)
+            (dest / "partial.wav").write_bytes(b"partial")
+            raise subprocess.CalledProcessError(2, command)
+        assert not (dest / "partial.wav").exists()
+        (dest / "complete.wav").write_bytes(b"complete")
+
+    monkeypatch.setattr(data_sources.subprocess, "run", fake_run)
+
+    assert _extract_rar_with_available_tool(archive, dest)
+    assert calls == ["unar", "7zz"]
+    assert (dest / "complete.wav").exists()

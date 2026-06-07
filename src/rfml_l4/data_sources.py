@@ -243,21 +243,43 @@ def _is_relative_to(path: Path, root: Path) -> bool:
 
 def _extract_rar_with_available_tool(archive_path: Path, dest_dir: Path) -> bool:
     commands = [
+        ["unar", "-f", "-o", str(dest_dir), str(archive_path)],
+        ["7zz", "x", f"-o{dest_dir}", str(archive_path), "-y"],
         ["7z", "x", f"-o{dest_dir}", str(archive_path), "-y"],
         ["bsdtar", "-xf", str(archive_path), "-C", str(dest_dir)],
-        ["unar", "-o", str(dest_dir), str(archive_path)],
     ]
     for command in commands:
         if shutil.which(command[0]) is None:
             continue
-        subprocess.run(command, check=True)
-        return True
+        try:
+            subprocess.run(command, check=True)
+            return True
+        except subprocess.CalledProcessError as exc:
+            print(
+                f"[extract] {command[0]} could not extract {archive_path} "
+                f"(exit {exc.returncode}); trying another RAR backend"
+            )
+            _clear_extraction_dir(dest_dir)
     try:
         import patoolib
     except ImportError:
         return False
-    patoolib.extract_archive(str(archive_path), outdir=str(dest_dir))
-    return True
+    try:
+        patoolib.extract_archive(str(archive_path), outdir=str(dest_dir))
+        return True
+    except Exception as exc:
+        print(f"[extract] patool could not extract {archive_path}: {exc}")
+        _clear_extraction_dir(dest_dir)
+        return False
+
+
+def _clear_extraction_dir(dest_dir: Path) -> None:
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    for path in dest_dir.iterdir():
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
 
 
 def stratified_indices(labels: np.ndarray, fraction: float, seed: int) -> np.ndarray:
@@ -709,8 +731,20 @@ def index_complex_tree(
         paths = paths[:max_files]
     if not paths:
         raise FileNotFoundError(f"no binary I/Q files found under {root_dir}")
-    selected_files = _select_balanced_files(paths, root_dir, fraction, seed)
     source_file_counts = _file_counts_by_label(paths, root_dir)
+    if min(source_file_counts.values()) < 3:
+        return _index_complex_tree_by_frame_regions(
+            paths=paths,
+            root_dir=root_dir,
+            out_dir=out_dir,
+            source_id=source_id,
+            fraction=fraction,
+            frame_length=frame_length,
+            seed=seed,
+            dtype=dtype,
+            source_file_counts=source_file_counts,
+        )
+    selected_files = _select_balanced_files(paths, root_dir, fraction, seed)
     selected_file_counts = _file_counts_by_label(selected_files, root_dir)
     label_names = sorted({_infer_label(path, root_dir) for path in selected_files})
     label_to_id = {label: idx for idx, label in enumerate(label_names)}
@@ -755,6 +789,96 @@ def index_complex_tree(
         "selected_file_counts_by_label": selected_file_counts,
         "requested_fraction": float(fraction),
         "actual_file_fraction": float(len(selected_files) / len(paths)),
+    }
+    write_json(source_out / "metadata.json", metadata)
+    return metadata
+
+
+def _index_complex_tree_by_frame_regions(
+    paths: list[Path],
+    root_dir: Path,
+    out_dir: Path,
+    source_id: str,
+    fraction: float,
+    frame_length: int,
+    seed: int,
+    dtype: str,
+    source_file_counts: dict[str, int],
+) -> dict[str, Any]:
+    if not 0 < fraction <= 1:
+        raise ValueError("fraction must be in (0, 1]")
+    np_dtype = np.dtype(np.complex64 if dtype == "complex64" else np.complex128)
+    label_names = sorted({_infer_label(path, root_dir) for path in paths})
+    label_to_id = {label: idx for idx, label in enumerate(label_names)}
+    split_bounds = {"train": (0.0, 0.70), "val": (0.70, 0.85), "test": (0.85, 1.0)}
+    split_x: dict[str, list[np.ndarray]] = {split: [] for split in split_bounds}
+    split_y: dict[str, list[np.ndarray]] = {split: [] for split in split_bounds}
+    rng = random.Random(seed)
+    source_total_frames = 0
+    selected_frames = 0
+
+    for path in sorted(paths):
+        total_frames = path.stat().st_size // np_dtype.itemsize // frame_length
+        if total_frames < 3:
+            continue
+        source_total_frames += total_frames
+        label = label_to_id[_infer_label(path, root_dir)]
+        data = np.memmap(path, dtype=np_dtype, mode="r", shape=(total_frames, frame_length))
+        for split, (lower, upper) in split_bounds.items():
+            region_start = int(total_frames * lower)
+            region_end = int(total_frames * upper)
+            region_frames = region_end - region_start
+            if region_frames <= 0:
+                continue
+            count = min(region_frames, max(1, int(round(region_frames * fraction))))
+            window_start = rng.randint(region_start, region_end - count)
+            window = np.asarray(data[window_start : window_start + count])
+            iq = np.stack([window.real, window.imag], axis=1).astype(np.float32)
+            split_x[split].append(normalize_power(iq))
+            split_y[split].append(np.full(count, label, dtype=np.int64))
+            selected_frames += count
+        del data
+
+    if source_total_frames == 0 or selected_frames == 0:
+        raise ValueError(f"binary I/Q files under {root_dir} did not contain enough complete frames")
+
+    source_out = out_dir / source_id
+    source_out.mkdir(parents=True, exist_ok=True)
+    split_counts: dict[str, int] = {}
+    for split in split_bounds:
+        if split_x[split]:
+            x = np.concatenate(split_x[split], axis=0)
+            y = np.concatenate(split_y[split]).astype(np.int64)
+            order = np.random.default_rng(seed + len(split)).permutation(len(y))
+            x = x[order]
+            y = y[order]
+        else:
+            x = np.empty((0, 2, frame_length), dtype=np.float32)
+            y = np.empty((0,), dtype=np.int64)
+        split_counts[split] = int(len(y))
+        np.savez_compressed(source_out / f"{split}.npz", x=x, y=y, source_id=source_id)
+
+    metadata = {
+        "source_id": source_id,
+        "num_samples": int(selected_frames),
+        "frame_length": int(frame_length),
+        "num_classes": int(len(label_names)),
+        "label_names": label_names,
+        "splits": split_counts,
+        "split_policy": "frame_region_grouped",
+        "source_total_files": int(len(paths)),
+        "selected_files": int(len(paths)),
+        "source_file_counts_by_label": source_file_counts,
+        "selected_file_counts_by_label": source_file_counts,
+        "source_total_frames": int(source_total_frames),
+        "source_total_samples": int(source_total_frames),
+        "selected_frames": int(selected_frames),
+        "requested_fraction": float(fraction),
+        "actual_fraction": float(selected_frames / source_total_frames),
+        "split_regions": {
+            split: {"start_fraction": lower, "end_fraction": upper}
+            for split, (lower, upper) in split_bounds.items()
+        },
     }
     write_json(source_out / "metadata.json", metadata)
     return metadata

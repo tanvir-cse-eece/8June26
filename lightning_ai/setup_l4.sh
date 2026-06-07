@@ -18,13 +18,14 @@ for package in ("lightning", "pytorch-lightning"):
 PY
 
 # Archive support for CommRad .rar on Ubuntu-based Lightning images.
+# Prefer unar because some Ubuntu 7z builds cannot decode the archive's RAR method.
 if command -v apt-get >/dev/null 2>&1; then
   if command -v sudo >/dev/null 2>&1; then
-    sudo apt-get update && sudo apt-get install -y p7zip-full unrar-free || \
-      echo "Warning: could not install archive helpers with apt-get. CommRad RAR extraction may require manual 7z/unrar setup."
+    sudo apt-get update && sudo apt-get install -y unar p7zip-full unrar-free || \
+      echo "Warning: could not install archive helpers with apt-get. CommRad RAR extraction may require manual unar/7z setup."
   else
-    apt-get update && apt-get install -y p7zip-full unrar-free || \
-      echo "Warning: could not install archive helpers with apt-get. CommRad RAR extraction may require manual 7z/unrar setup."
+    apt-get update && apt-get install -y unar p7zip-full unrar-free || \
+      echo "Warning: could not install archive helpers with apt-get. CommRad RAR extraction may require manual unar/7z setup."
   fi
 fi
 

@@ -36,7 +36,7 @@ sources:
     real_capture: true
     enabled_by_default: true
     parser: "complex_tree_or_csv"
-    archive_note: "RAR extraction requires 7z, bsdtar, unar, or patool on the Lightning image. Archive contents are hierarchical WAV I/Q recordings; the parser supports WAV, complex binaries, and CSV."
+    archive_note: "RAR extraction prefers unar and falls back to 7zz, 7z, bsdtar, or patool. Archive contents are hierarchical WAV I/Q recordings; the parser supports WAV, complex binaries, and CSV."
     files:
       - key: "CommRad_2024.rar"
         checksum: "md5:dfe459760d3b7456e17c481431b50672"

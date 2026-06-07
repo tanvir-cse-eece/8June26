@@ -9,6 +9,7 @@ Use this checklist before writing the final 4-6 page IEEE manuscript.
 - Confirm each source metadata file records `requested_fraction: 0.10`.
 - For sample-stratified sources, report `actual_fraction`.
 - For file-grouped sources, report `actual_file_fraction` and explain that file-level grouping prevents adjacent-frame leakage.
+- For one-file-per-class sources, report `actual_fraction` and the `frame_region_grouped` policy: train, validation, and test use disjoint temporal regions of each capture.
 - Do not include `radioml2016_10a_zenodo` in the main real-data results. If used, put it in an optional benchmark subsection and label it generated.
 - If `mmwave_5g_rff_2026` is enabled, state that the configured run uses the three 20 ms measured files from the 35.9 GB record and samples 10% of extracted I/Q frames.
 
