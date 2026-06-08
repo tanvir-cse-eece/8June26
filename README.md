@@ -167,3 +167,4 @@ Full model training should be done on Lightning AI L4, not locally.
 - `paper/experiment_checklist.md`: audit checklist before writing the IEEE manuscript.
 - `paper/lightning_l4_runbook.md`: exact Lightning AI execution and evidence checklist.
 "# 8June26" 
+"# 8June" 
