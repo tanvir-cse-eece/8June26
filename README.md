@@ -168,3 +168,4 @@ Full model training should be done on Lightning AI L4, not locally.
 - `paper/lightning_l4_runbook.md`: exact Lightning AI execution and evidence checklist.
 "# 8June26" 
 "# 8June" 
+"# 8June26_1" 
